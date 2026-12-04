@@ -536,6 +536,7 @@ async function fetchZaobao() {
 
 async function fetchCankao() {
   const { list } = await requestJson("https://china.cankaoxiaoxi.com/json/channel/gj/list.json")
+    .catch(() => requestJson("https://www.cankaoxiaoxi.com/json/channel/gj/list.json"))
   return list.map(({ data }) => ({
     title: data.title,
     url: data.url,
