@@ -72,9 +72,16 @@ function render() {
   const generated = state.data.generatedAt ? new Date(state.data.generatedAt) : null
   els.updatedAt.textContent = generated ? `更新于 ${formatDate(generated)}` : "暂无更新时间"
 
+  const matches = state.data.items.filter((item) => {
+    const categoryMatch = state.category === "全部" || item.category === state.category
+    const queryText = `${item.title} ${item.sourceName} ${item.summary} ${item.info}`.toLowerCase()
+    const queryMatch = !state.query || queryText.includes(state.query)
+    return categoryMatch && queryMatch
+  })
+
   const visibleSources = state.data.sources.filter(source => state.category === "全部" || source.category === state.category)
   els.sourceCount.textContent = visibleSources.length
-  els.sourceList.innerHTML = sourceButtons(visibleSources)
+  els.sourceList.innerHTML = sourceButtons(visibleSources, matches)
   els.sourceList.querySelectorAll("button").forEach((button) => {
     button.addEventListener("click", () => {
       state.sourceId = button.dataset.source
@@ -82,14 +89,7 @@ function render() {
     })
   })
 
-  const filtered = state.data.items.filter((item) => {
-    const categoryMatch = state.category === "全部" || item.category === state.category
-    const sourceMatch = state.sourceId === "all" || item.sourceId === state.sourceId
-    const queryText = `${item.title} ${item.sourceName} ${item.summary} ${item.info}`.toLowerCase()
-    const queryMatch = !state.query || queryText.includes(state.query)
-    return categoryMatch && sourceMatch && queryMatch
-  })
-
+  const filtered = state.sourceId === "all" ? matches : matches.filter(item => item.sourceId === state.sourceId)
   const selectedSource = state.data.sources.find(source => source.id === state.sourceId)
   els.feedTitle.textContent = selectedSource ? selectedSource.name : `${state.category}热点`
   els.itemCount.textContent = `${filtered.length} 条`
@@ -99,13 +99,17 @@ function render() {
   els.newsList.innerHTML = filtered.map(renderItem).join("")
 }
 
-function sourceButtons(sources) {
-  const allCount = state.data.items.filter(item => state.category === "全部" || item.category === state.category).length
+function sourceButtons(sources, matches) {
+  const counts = new Map()
+  for (const item of matches) {
+    counts.set(item.sourceId, (counts.get(item.sourceId) ?? 0) + 1)
+  }
+
   const rows = [
     `<button class="source-row ${state.sourceId === "all" ? "active" : ""}" type="button" data-source="all">
       <span class="source-icon all">全</span>
       <span>全部来源</span>
-      <strong>${allCount}</strong>
+      <strong>${matches.length}</strong>
     </button>`,
   ]
 
@@ -114,7 +118,7 @@ function sourceButtons(sources) {
       <button class="source-row ${state.sourceId === source.id ? "active" : ""}" type="button" data-source="${source.id}">
         <img class="source-icon" src="${favicon(source.home)}" alt="" loading="lazy">
         <span>${escapeHtml(source.name)}</span>
-        <strong>${source.count}</strong>
+        <strong>${counts.get(source.id) ?? 0}</strong>
       </button>
     `)
   })
