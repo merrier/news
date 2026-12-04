@@ -6,9 +6,11 @@
 
 它借鉴 [ourongxing/newsnow](https://github.com/ourongxing/newsnow) 的数据源组织思路，但为了适配 GitHub Pages，采用静态站点方案：
 
-- GitHub Actions 定时抓取热点数据
+- GitHub Actions 每 30 分钟触发一次热点数据抓取
 - 生成 `site/data/news.json`
 - GitHub Pages 发布 `site/`
+
+为避免 GitHub 因仓库连续 60 天无活动而停用定时任务，独立的保活工作流每周一检查一次 `main`。如果最近 45 天没有提交，它会推送一次空提交，不改动文件。
 
 ## 预览
 
