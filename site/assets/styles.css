@@ -206,6 +206,8 @@ h2 {
 
 .source-list {
   display: grid;
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
   gap: 6px;
 }
 
@@ -432,6 +434,7 @@ h2 {
   }
 
   .source-list {
+    max-height: 32dvh;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

@@ -81,7 +81,13 @@ function render() {
 
   const visibleSources = state.data.sources.filter(source => state.category === "全部" || source.category === state.category)
   els.sourceCount.textContent = visibleSources.length
-  els.sourceList.innerHTML = sourceButtons(visibleSources, matches)
+  const seen = new Set()
+  const unique = matches.filter(item => {
+    if (seen.has(item.url)) return false
+    seen.add(item.url)
+    return true
+  })
+  els.sourceList.innerHTML = sourceButtons(visibleSources, matches, unique.length)
   els.sourceList.querySelectorAll("button").forEach((button) => {
     button.addEventListener("click", () => {
       state.sourceId = button.dataset.source
@@ -89,7 +95,7 @@ function render() {
     })
   })
 
-  const filtered = state.sourceId === "all" ? matches : matches.filter(item => item.sourceId === state.sourceId)
+  const filtered = state.sourceId === "all" ? unique : matches.filter(item => item.sourceId === state.sourceId)
   const selectedSource = state.data.sources.find(source => source.id === state.sourceId)
   els.feedTitle.textContent = selectedSource ? selectedSource.name : `${state.category}热点`
   els.itemCount.textContent = `${filtered.length} 条`
@@ -99,7 +105,7 @@ function render() {
   els.newsList.innerHTML = filtered.map(renderItem).join("")
 }
 
-function sourceButtons(sources, matches) {
+function sourceButtons(sources, matches, total) {
   const counts = new Map()
   for (const item of matches) {
     counts.set(item.sourceId, (counts.get(item.sourceId) ?? 0) + 1)
@@ -109,7 +115,7 @@ function sourceButtons(sources, matches) {
     `<button class="source-row ${state.sourceId === "all" ? "active" : ""}" type="button" data-source="all">
       <span class="source-icon all">全</span>
       <span>全部来源</span>
-      <strong>${matches.length}</strong>
+      <strong>${total}</strong>
     </button>`,
   ]
 
@@ -138,11 +144,11 @@ function renderItem(item) {
           <span>${escapeHtml(item.sourceName)}</span>
           <span>${escapeHtml(item.category)}</span>
         </div>
-        <a class="item-title" href="${item.url}" target="_blank" rel="noreferrer">${escapeHtml(item.title)}</a>
+        <a class="item-title" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">${escapeHtml(item.title)}</a>
         ${summary}
         ${info ? `<div class="item-info">${escapeHtml(info)}</div>` : ""}
       </div>
-      <a class="open-link" href="${item.url}" target="_blank" rel="noreferrer" aria-label="打开原文" title="打开原文">↗</a>
+      <a class="open-link" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" aria-label="打开原文" title="打开原文">↗</a>
     </article>
   `
 }

@@ -35,11 +35,13 @@ npm run serve
 
 AIHOT 和 Hacker News 优先使用 API，遇到请求失败或没有可用新闻时会自动切换到 RSS。
 
-当前覆盖：
+当前覆盖 27 个平台、34 个榜单。各榜单单独保留排名，汇总视图按链接去重。
 
-- 国内：百度热搜、今日头条、知乎、澎湃新闻
-- 财经：华尔街见闻、金十数据
-- 科技：AIHOT、IT之家、Hacker News、Product Hunt、GitHub Trending
-- 国际：BBC 中文
+- 国内：百度热搜、今日头条、知乎、澎湃新闻、微博热搜、抖音热榜、B 站（热搜、热门视频、排行榜）、腾讯新闻综合早报、凤凰网热点资讯
+- 财经：华尔街见闻（快讯、最新、最热）、金十数据、财联社（电报、深度、热门）、雪球热门股票、格隆汇事件
+- 科技：AIHOT、IT之家、Hacker News、Product Hunt、GitHub Trending、36氪（快讯、人气榜）、V2EX 最新分享、少数派、稀土掘金
+- 国际：BBC 中文、联合早报、参考消息、靠谱新闻
+
+微博热搜使用 [justjavac 的公开快照](https://github.com/justjavac/weibo-trending-hot-search)，雪球热股使用 [ths-hot-rank 的公开快照](https://github.com/chenweihua/ths-hot-rank/blob/main/data/xueqiu_hot.json)，由腾讯行情补充股票名称。两个榜单均显示快照的北京时间，可能早于本站更新时间。
 
 所有内容版权归原站点所有，本项目只做链接聚合。

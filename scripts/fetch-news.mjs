@@ -41,11 +41,109 @@ const sources = [
     fetch: fetchThepaper,
   },
   {
+    id: "weibo",
+    name: "微博热搜",
+    category: "国内",
+    home: "https://s.weibo.com",
+    fetch: fetchWeibo,
+  },
+  {
+    id: "douyin",
+    name: "抖音热榜",
+    category: "国内",
+    home: "https://www.douyin.com",
+    fetch: fetchDouyin,
+  },
+  {
+    id: "bilibili-hot-search",
+    name: "B站 · 热搜",
+    category: "国内",
+    home: "https://www.bilibili.com",
+    fetch: fetchBiliSearch,
+  },
+  {
+    id: "bilibili-hot-video",
+    name: "B站 · 热门视频",
+    category: "国内",
+    home: "https://www.bilibili.com",
+    fetch: () => fetchBiliVideos("popular?ps=30&pn=1"),
+  },
+  {
+    id: "bilibili-ranking",
+    name: "B站 · 排行榜",
+    category: "国内",
+    home: "https://www.bilibili.com",
+    fetch: () => fetchBiliVideos("ranking/v2?rid=0&type=all"),
+  },
+  {
+    id: "tencent-hot",
+    name: "腾讯新闻 · 综合早报",
+    category: "国内",
+    home: "https://news.qq.com",
+    fetch: fetchTencent,
+  },
+  {
+    id: "ifeng",
+    name: "凤凰网 · 热点资讯",
+    category: "国内",
+    home: "https://www.ifeng.com",
+    fetch: fetchIfeng,
+  },
+  {
     id: "wallstreetcn",
-    name: "华尔街见闻",
+    name: "华尔街见闻 · 快讯",
     category: "财经",
     home: "https://wallstreetcn.com",
     fetch: fetchWallstreetcn,
+  },
+  {
+    id: "wallstreetcn-news",
+    name: "华尔街见闻 · 最新",
+    category: "财经",
+    home: "https://wallstreetcn.com",
+    fetch: () => fetchWallArticles("news"),
+  },
+  {
+    id: "wallstreetcn-hot",
+    name: "华尔街见闻 · 最热",
+    category: "财经",
+    home: "https://wallstreetcn.com",
+    fetch: () => fetchWallArticles("hot"),
+  },
+  {
+    id: "cls-telegraph",
+    name: "财联社 · 电报",
+    category: "财经",
+    home: "https://www.cls.cn",
+    fetch: () => fetchCls("telegraph"),
+  },
+  {
+    id: "cls-depth",
+    name: "财联社 · 深度",
+    category: "财经",
+    home: "https://www.cls.cn",
+    fetch: () => fetchCls("depth"),
+  },
+  {
+    id: "cls-hot",
+    name: "财联社 · 热门",
+    category: "财经",
+    home: "https://www.cls.cn",
+    fetch: () => fetchCls("hot"),
+  },
+  {
+    id: "xueqiu-hotstock",
+    name: "雪球 · 热门股票",
+    category: "财经",
+    home: "https://xueqiu.com",
+    fetch: fetchXueqiu,
+  },
+  {
+    id: "gelonghui",
+    name: "格隆汇 · 事件",
+    category: "财经",
+    home: "https://www.gelonghui.com",
+    fetch: fetchGelonghui,
   },
   {
     id: "jin10",
@@ -92,18 +190,78 @@ const sources = [
     fetch: fetchGithubTrending,
   },
   {
+    id: "36kr-quick",
+    name: "36氪 · 快讯",
+    category: "科技",
+    home: "https://www.36kr.com",
+    fetch: fetchKrQuick,
+  },
+  {
+    id: "36kr-renqi",
+    name: "36氪 · 人气榜",
+    category: "科技",
+    home: "https://www.36kr.com",
+    fetch: fetchKrHot,
+  },
+  {
+    id: "v2ex-share",
+    name: "V2EX · 最新分享",
+    category: "科技",
+    home: "https://www.v2ex.com",
+    fetch: fetchV2ex,
+  },
+  {
+    id: "sspai",
+    name: "少数派",
+    category: "科技",
+    home: "https://sspai.com",
+    fetch: () => fetchRssSource("sspai", "https://sspai.com/feed"),
+  },
+  {
+    id: "juejin",
+    name: "稀土掘金",
+    category: "科技",
+    home: "https://juejin.cn",
+    fetch: fetchJuejin,
+  },
+  {
     id: "bbc-zh",
     name: "BBC 中文",
     category: "国际",
     home: "https://www.bbc.com/zhongwen/simp",
     fetch: () => fetchRssSource("bbc-zh", "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml"),
   },
+  {
+    id: "zaobao",
+    name: "联合早报",
+    category: "国际",
+    home: "https://www.zaobao.com.sg",
+    fetch: fetchZaobao,
+  },
+  {
+    id: "cankaoxiaoxi",
+    name: "参考消息",
+    category: "国际",
+    home: "https://www.cankaoxiaoxi.com",
+    fetch: fetchCankao,
+  },
+  {
+    id: "kaopu",
+    name: "靠谱新闻",
+    category: "国际",
+    home: "https://kaopu.news",
+    fetch: () => fetchRssSource("kaopu", "https://kaopunews.com/feed.xml"),
+  },
 ]
+
+let clsHome
 
 const results = await Promise.all(sources.map(async (source) => {
   try {
     const items = await fetchItems(source)
-    return { source, items: items.slice(0, 30) }
+    if (!items.length) throw new Error("No usable items")
+    const unique = new Map(items.map(item => [item.url, item]))
+    return { source, items: [...unique.values()].slice(0, 30) }
   } catch (error) {
     return {
       source,
@@ -118,12 +276,8 @@ const errors = results
   .map(result => ({ source: result.source.name, message: result.error }))
 
 const items = []
-const seen = new Set()
 for (const result of results) {
   result.items.forEach((item, index) => {
-    const key = `${item.title}|${item.url}`
-    if (seen.has(key)) return
-    seen.add(key)
     items.push({
       ...item,
       rank: index + 1,
@@ -220,6 +374,173 @@ function normalizeItems(items, source) {
       }
     })
     .filter(Boolean)
+}
+
+function snapshotTime(date) {
+  return date.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", dateStyle: "short", timeStyle: "short" })
+}
+
+async function fetchWeibo() {
+  const page = await requestText("https://raw.githubusercontent.com/justjavac/weibo-trending-hot-search/master/README.md")
+  const date = new Date(page.match(/最后更新时间 (.+? GMT\+0800)/)?.[1])
+  const info = "热搜快照 " + snapshotTime(date)
+  return Array.from(page.matchAll(/^\d+\. \[(.+?)\]\((https:\/\/s\.weibo\.com\/.+?)\)$/gm),
+    ([, title, url]) => ({ title, url: url.replace(".com//", ".com/"), info }))
+}
+
+async function fetchDouyin() {
+  const data = await requestJson("https://www.iesdouyin.com/web/api/v2/hotsearch/billboard/word/")
+  return data.word_list.map(item => ({
+    title: item.word,
+    url: "https://www.douyin.com/search/" + encodeURIComponent(item.word),
+    info: item.hot_value + " 热度",
+  }))
+}
+
+async function fetchBiliSearch() {
+  const data = await requestJson("https://s.search.bilibili.com/main/hotword?limit=30")
+  return data.list.map(item => ({
+    title: item.show_name || item.keyword,
+    url: "https://search.bilibili.com/all?keyword=" + encodeURIComponent(item.keyword),
+  }))
+}
+
+async function fetchBiliVideos(path) {
+  const response = await fetch("https://api.bilibili.com/x/web-interface/" + path, { signal: AbortSignal.timeout(20000) })
+  const { code, data } = await response.json()
+  if (code !== 0) throw new Error("Bilibili API " + code)
+  return data.list.filter(item => item.bvid).map(item => ({
+    title: item.title,
+    url: "https://www.bilibili.com/video/" + item.bvid,
+    info: item.owner?.name,
+    publishedAt: item.pubdate * 1000,
+  }))
+}
+
+async function fetchTencent() {
+  const { data } = await requestJson("https://i.news.qq.com/web_backend/v2/getTagInfo?tagId=aEWqxLtdgmQ%3D")
+  return data.tabs[0].articleList.map(item => ({
+    title: item.title,
+    url: item.link_info.url,
+    publishedAt: chinaTimeToIso(item.publish_time),
+  }))
+}
+
+async function fetchIfeng() {
+  const html = await requestText("https://www.ifeng.com/")
+  const data = JSON.parse(html.match(/var\s+allData\s*=\s*(\{[\s\S]*?\});/)?.[1])
+  return data.hotNews1.map(item => ({
+    title: item.title,
+    url: item.url,
+    publishedAt: item.newsTime && chinaTimeToIso(item.newsTime),
+  }))
+}
+
+async function fetchWallArticles(type) {
+  const path = type === "hot" ? "articles/hot?period=all" : "information-flow?channel=global-channel&accept=article&limit=30"
+  const { data } = await requestJson("https://api-one-wscn.awtmt.com/apiv1/content/" + path)
+  const articles = type === "hot" ? data.day_items : data.items
+    .filter(item => !["theme", "ad"].includes(item.resource_type) && item.resource?.type !== "live")
+    .map(item => item.resource)
+  return articles.filter(item => item?.uri).map(item => ({
+    title: item.title || item.content_short,
+    url: item.uri,
+    publishedAt: item.display_time * 1000,
+  }))
+}
+
+async function fetchCls(type) {
+  let articles
+  if (type === "telegraph") {
+    const html = await requestText("https://m.cls.cn/telegraph")
+    const data = JSON.parse(html.match(/__NEXT_DATA__\s*=\s*(\{[\s\S]*?\})\s*module\s*=/)?.[1])
+    articles = data.props.initialState.roll_data
+  } else {
+    clsHome ??= requestText("https://www.cls.cn/").then(html =>
+      JSON.parse(html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)?.[1]).props.pageProps)
+    const page = await clsHome
+    articles = type === "hot" ? page.hotArticleData : page.assembleData.depth_list
+  }
+  return articles.filter(item => item.id && !item.is_ad).map(item => ({
+    title: stripTags(item.title || item.brief || item.content),
+    url: "https://www.cls.cn/detail/" + item.id,
+    publishedAt: item.ctime * 1000,
+  }))
+}
+
+async function fetchXueqiu() {
+  const snapshot = await requestJson("https://raw.githubusercontent.com/chenweihua/ths-hot-rank/main/data/xueqiu_hot.json")
+  const info = "热股快照 " + snapshotTime(new Date(snapshot.update_time.replace(" ", "T") + "Z"))
+  const stocks = snapshot.data.filter(item => /^[A-Z0-9.]+$/.test(item.code))
+  const symbols = stocks.map(({ code }) => /^\d+$/.test(code) ? "hk" + code : code.toLowerCase())
+  const names = new Map()
+  try {
+    const response = await fetch("https://qt.gtimg.cn/q=" + symbols.join(","), { signal: AbortSignal.timeout(8000) })
+    const quotes = new TextDecoder("gb18030").decode(await response.arrayBuffer())
+    for (const [, symbol, name] of quotes.matchAll(/v_(\w+)="[^~]*~([^~]+)~/g)) names.set(symbol, name)
+  } catch (error) {
+    console.warn("Stock names unavailable:", error.message)
+  }
+  return stocks.map(({ code }, index) => ({
+    title: names.has(symbols[index]) ? names.get(symbols[index]) + " " + code : code,
+    url: "https://xueqiu.com/s/" + code,
+    info,
+  }))
+}
+
+async function fetchGelonghui() {
+  const html = await requestText("https://www.gelonghui.com/news/")
+  return Array.from(html.matchAll(/class="detail-right"[^>]*>\s*<a href="([^"]+)"[^>]*>\s*<h2[^>]*>(.*?)<\/h2>/gs),
+    ([, url, title]) => ({ url, title: stripTags(title) }))
+}
+
+async function fetchKrQuick() {
+  const html = await requestText("https://www.36kr.com/newsflashes")
+  return Array.from(html.matchAll(/class="item-title"[^>]+href="([^"]+)"[^>]*>(.*?)<\/a>/gs),
+    ([, url, title]) => ({ url, title: stripTags(title) }))
+}
+
+async function fetchKrHot() {
+  const { data } = await requestJson("https://gateway.36kr.com/api/mis/nav/home/nav/rank/hot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ partner_id: "wap", param: { siteId: 1, platformId: 2 }, timestamp: Date.now() }),
+  })
+  return data.hotRankList.map(item => ({
+    title: item.templateMaterial.widgetTitle,
+    url: "https://www.36kr.com/p/" + item.itemId,
+  }))
+}
+
+async function fetchV2ex() {
+  const feeds = await Promise.all(["create", "ideas", "programmer", "share"].map(node =>
+    requestJson("https://www.v2ex.com/feed/" + node + ".json")))
+  return feeds.flatMap(feed => feed.items).map(item => ({
+    title: item.title, url: item.url, publishedAt: item.date_published,
+  })).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+}
+
+async function fetchJuejin() {
+  const { data } = await requestJson("https://api.juejin.cn/content_api/v1/content/article_rank?category_id=1&type=hot&spider=0")
+  return data.map(({ content }) => ({
+    title: content.title,
+    url: "https://juejin.cn/post/" + content.content_id,
+  }))
+}
+
+async function fetchZaobao() {
+  const html = await requestText("https://www.zaobao.com.sg/realtime")
+  const links = html.matchAll(/href="(\/[^"]+\/story\d+-\d+)"(?: title="([^"]+)"|[^>]*>\s*<h2[^>]*>(.*?)<\/h2>)/gs)
+  return Array.from(links, ([, url, title, heading]) => ({ url, title: title || stripTags(heading) }))
+}
+
+async function fetchCankao() {
+  const { list } = await requestJson("https://china.cankaoxiaoxi.com/json/channel/gj/list.json")
+  return list.map(({ data }) => ({
+    title: data.title,
+    url: data.url,
+    publishedAt: chinaTimeToIso(data.publishTime),
+  }))
 }
 
 async function fetchBaidu() {
@@ -349,13 +670,13 @@ async function fetchRssSource(sourceId, url) {
   }))
 }
 
-async function requestJson(url) {
-  const text = await requestText(url)
+async function requestJson(url, options) {
+  const text = await requestText(url, options)
   return JSON.parse(text.replace(/^\uFEFF/, ""))
 }
 
-async function requestText(url) {
-  const response = await fetch(url, { headers })
+async function requestText(url, options) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(20000), ...options, headers: { ...headers, ...options?.headers } })
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
   return response.text()
 }
@@ -418,7 +739,8 @@ function decodeHtml(text) {
 function absolutize(url, base) {
   if (!url) return ""
   try {
-    return new URL(url, base).toString()
+    const parsed = new URL(url, base)
+    return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : ""
   } catch {
     return ""
   }
