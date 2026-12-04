@@ -4,7 +4,7 @@
 
 在线访问：[https://merrier.wang/news/](https://merrier.wang/news/)
 
-它借鉴 [ourongxing/newsnow](https://github.com/ourongxing/newsnow) 的数据源组织思路，但为了适配 GitHub Pages，采用静态站点方案：
+它借鉴 [newsnext/newsnow](https://github.com/newsnext/newsnow) 的数据源组织思路，但为了适配 GitHub Pages，采用静态站点方案：
 
 - GitHub Actions 每 30 分钟触发一次热点数据抓取
 - 生成 `site/data/news.json`
@@ -33,7 +33,9 @@ npm run serve
 
 ## 数据源
 
-当前首版覆盖：
+AIHOT 和 Hacker News 优先使用 API，遇到请求失败或没有可用新闻时会自动切换到 RSS。
+
+当前覆盖：
 
 - 国内：百度热搜、今日头条、知乎、澎湃新闻
 - 财经：华尔街见闻、金十数据

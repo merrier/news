@@ -60,6 +60,7 @@ const sources = [
     category: "科技",
     home: "https://aihot.news/all",
     fetch: fetchAIHot,
+    fallbackRss: "https://aihot.news/feed/all.xml",
   },
   {
     id: "ithome",
@@ -74,6 +75,7 @@ const sources = [
     category: "科技",
     home: "https://news.ycombinator.com",
     fetch: fetchHackerNews,
+    fallbackRss: "https://hnrss.org/frontpage?count=30",
   },
   {
     id: "producthunt",
@@ -100,9 +102,8 @@ const sources = [
 
 const results = await Promise.all(sources.map(async (source) => {
   try {
-    const rawItems = await source.fetch()
-    const items = normalizeItems(rawItems, source).slice(0, 30)
-    return { source, items }
+    const items = await fetchItems(source)
+    return { source, items: items.slice(0, 30) }
   } catch (error) {
     return {
       source,
@@ -137,8 +138,8 @@ if (!items.length) {
 const output = {
   generatedAt: new Date().toISOString(),
   sourceProject: {
-    name: "ourongxing/newsnow",
-    url: "https://github.com/ourongxing/newsnow",
+    name: "newsnext/newsnow",
+    url: "https://github.com/newsnext/newsnow",
   },
   sources: results.map(result => ({
     id: result.source.id,
@@ -157,6 +158,31 @@ await writeFile(outFile, `${JSON.stringify(output, null, 2)}\n`)
 console.log(`Wrote ${output.items.length} items from ${output.sources.filter(source => source.ok).length}/${sources.length} sources.`)
 if (errors.length) {
   console.log(`Source errors: ${errors.map(error => `${error.source}: ${error.message}`).join("; ")}`)
+}
+
+async function fetchItems(source) {
+  try {
+    const items = normalizeItems(await source.fetch(), source)
+    if (items.length || !source.fallbackRss) return items
+    throw new Error("No usable items")
+  } catch (error) {
+    if (!source.fallbackRss) throw error
+    console.warn(`${source.name}: ${error.message}, trying RSS`)
+  }
+
+  const feed = await fetchRssSource(source.id, source.fallbackRss)
+  for (const item of feed) {
+    if (source.id === "hackernews") {
+      const points = item.summary.match(/Points: (\d+)/)?.[1]
+      item.info = points ? `${points} points` : ""
+      item.summary = ""
+    } else if (source.id === "aihot") {
+      item.summary = item.summary.split("🔗")[0].trim()
+    }
+  }
+  const items = normalizeItems(feed, source)
+  if (!items.length) throw new Error("No usable RSS items")
+  return items
 }
 
 function sortItems(items) {
