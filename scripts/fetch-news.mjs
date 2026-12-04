@@ -58,7 +58,7 @@ const sources = [
     id: "aihot",
     name: "AIHOT",
     category: "科技",
-    home: "https://aihot.virxact.com/all",
+    home: "https://aihot.news/all",
     fetch: fetchAIHot,
   },
   {
@@ -244,7 +244,7 @@ async function fetchThepaper() {
 }
 
 async function fetchWallstreetcn() {
-  const data = await requestJson("https://api-one.wallstcn.com/apiv1/content/lives?channel=global-channel&limit=30")
+  const data = await requestJson("https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=30")
   return data.data.items.map(item => ({
     id: item.id,
     title: item.title || item.content_text,
@@ -274,13 +274,13 @@ async function fetchJin10() {
 }
 
 async function fetchAIHot() {
-  const data = await requestJson("https://aihot.virxact.com/api/public/items?mode=all&take=30")
+  const data = await requestJson("https://aihot.news/api/v1/items?mode=all&limit=30")
   return data.items.map(item => ({
     id: item.id,
     title: item.title,
-    url: item.url,
+    url: item.links.original || item.links.aihot,
     summary: item.summary,
-    info: item.category ? `${item.source} · ${item.category}` : item.source,
+    info: item.category ? `${item.source.name} · ${item.category}` : item.source.name,
     publishedAt: item.publishedAt,
   }))
 }
