@@ -12,6 +12,7 @@ const els = {
   searchInput: document.querySelector("#searchInput"),
   categoryTabs: document.querySelector("#categoryTabs"),
   sourceCount: document.querySelector("#sourceCount"),
+  sourceToggle: document.querySelector("#sourceToggle"),
   sourceList: document.querySelector("#sourceList"),
   feedTitle: document.querySelector("#feedTitle"),
   itemCount: document.querySelector("#itemCount"),
@@ -24,6 +25,9 @@ init()
 
 function init() {
   renderTabs()
+  els.sourceToggle.addEventListener("click", () => {
+    els.sourceToggle.ariaExpanded = String(els.sourceToggle.ariaExpanded !== "true")
+  })
   els.refreshButton.addEventListener("click", () => loadData(true))
   els.searchInput.addEventListener("input", (event) => {
     state.query = event.target.value.trim().toLowerCase()
@@ -51,7 +55,7 @@ async function loadData(force = false) {
 
 function renderTabs() {
   els.categoryTabs.innerHTML = categories.map(category => `
-    <button class="tab ${category === state.category ? "active" : ""}" type="button" data-category="${category}" role="tab" aria-selected="${category === state.category}">
+    <button class="tab ${category === state.category ? "active" : ""}" type="button" data-category="${category}" aria-pressed="${category === state.category}">
       ${category}
     </button>
   `).join("")
@@ -60,7 +64,10 @@ function renderTabs() {
     button.addEventListener("click", () => {
       state.category = button.dataset.category
       state.sourceId = "all"
+      els.sourceToggle.ariaExpanded = "false"
+      els.sourceList.scrollTop = 0
       renderTabs()
+      els.categoryTabs.querySelector(".active").focus({ preventScroll: true })
       render()
     })
   })
@@ -91,16 +98,22 @@ function render() {
   els.sourceList.querySelectorAll("button").forEach((button) => {
     button.addEventListener("click", () => {
       state.sourceId = button.dataset.source
+      els.sourceToggle.ariaExpanded = "false"
       render()
+      const target = els.sourceToggle.offsetWidth ? els.sourceToggle : els.sourceList.querySelector(".active")
+      target.focus({ preventScroll: true })
     })
   })
 
   const filtered = state.sourceId === "all" ? unique : matches.filter(item => item.sourceId === state.sourceId)
   const selectedSource = state.data.sources.find(source => source.id === state.sourceId)
+  els.sourceToggle.querySelector("span").textContent = selectedSource?.name || "全部来源"
   els.feedTitle.textContent = selectedSource ? selectedSource.name : `${state.category}热点`
   els.itemCount.textContent = `${filtered.length} 条`
-  els.errorCount.hidden = !state.data.errors?.length
-  els.errorCount.textContent = `${state.data.errors?.length || 0} 个源失败`
+  const failures = state.data.errors || []
+  els.errorCount.hidden = !failures.length
+  els.errorCount.title = failures.map(error => error.source).join("、")
+  els.errorCount.textContent = failures.length === 1 ? failures[0].source + " 暂不可用" : `${failures.length} 个源失败`
   els.emptyState.hidden = filtered.length !== 0
   els.newsList.innerHTML = filtered.map(renderItem).join("")
 }
@@ -112,8 +125,8 @@ function sourceButtons(sources, matches, total) {
   }
 
   const rows = [
-    `<button class="source-row ${state.sourceId === "all" ? "active" : ""}" type="button" data-source="all">
-      <span class="source-icon all">全</span>
+    `<button class="source-row ${state.sourceId === "all" ? "active" : ""}" type="button" data-source="all" aria-pressed="${state.sourceId === "all"}">
+      <svg class="source-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
       <span>全部来源</span>
       <strong>${total}</strong>
     </button>`,
@@ -121,7 +134,7 @@ function sourceButtons(sources, matches, total) {
 
   sources.forEach((source) => {
     rows.push(`
-      <button class="source-row ${state.sourceId === source.id ? "active" : ""}" type="button" data-source="${source.id}">
+      <button class="source-row ${state.sourceId === source.id ? "active" : ""}" type="button" data-source="${source.id}" aria-pressed="${state.sourceId === source.id}">
         <img class="source-icon" src="${favicon(source.home)}" alt="" loading="lazy">
         <span>${escapeHtml(source.name)}</span>
         <strong>${counts.get(source.id) ?? 0}</strong>
@@ -132,23 +145,36 @@ function sourceButtons(sources, matches, total) {
   return rows.join("")
 }
 
+function renderSummary(text) {
+  if (!text) return ""
+  if (text.length <= 120) return `<p>${escapeHtml(text)}</p>`
+  return `
+    <details class="summary">
+      <summary><span>${escapeHtml(Array.from(text).slice(0, 82).join(""))}… </span><b>展开摘要</b><b>收起摘要</b></summary>
+      <p>${escapeHtml(text)}</p>
+    </details>
+  `
+}
+
 function renderItem(item) {
-  const summary = item.summary ? `<p>${escapeHtml(item.summary)}</p>` : ""
-  const info = [item.info, relativeTime(item.publishedAt)].filter(Boolean).join(" · ")
+  const detail = /^\d+$/.test(item.info) ? Number(item.info).toLocaleString("zh-CN") + " 热度" : item.info
+  const info = [detail, relativeTime(item.publishedAt)].filter(Boolean).join(" · ")
   return `
     <article class="news-item">
-      <div class="rank">${item.rank}</div>
       <div class="item-main">
         <div class="item-meta">
           <img src="${item.favicon}" alt="" loading="lazy">
           <span>${escapeHtml(item.sourceName)}</span>
+          <span class="rank">#${item.rank}</span>
           <span>${escapeHtml(item.category)}</span>
+          ${info ? `<span class="item-info">${escapeHtml(info)}</span>` : ""}
         </div>
         <a class="item-title" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">${escapeHtml(item.title)}</a>
-        ${summary}
-        ${info ? `<div class="item-info">${escapeHtml(info)}</div>` : ""}
+        ${renderSummary(item.summary)}
       </div>
-      <a class="open-link" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" aria-label="打开原文" title="打开原文">↗</a>
+      <a class="open-link" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" aria-label="打开原文" title="打开原文" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </a>
     </article>
   `
 }
