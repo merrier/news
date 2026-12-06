@@ -1,8 +1,10 @@
-# News
+[![拾闻 NewsPick · 一站阅尽，今日热点。](docs/newspick-banner.png)](https://merrier.wang/news/)
 
-一个部署在 GitHub Pages 上的综合热榜站。
+# 拾闻 NewsPick
 
-在线访问：[https://merrier.wang/news/](https://merrier.wang/news/)
+[打开拾闻](https://merrier.wang/news/) · 一站阅尽，今日热点。
+
+拾闻将国内、财经、科技和国际新闻汇集在一页。你可以按分类或来源浏览，也可以搜索标题、来源和摘要。
 
 它借鉴 [newsnext/newsnow](https://github.com/newsnext/newsnow) 的数据源组织思路，但为了适配 GitHub Pages，采用静态站点方案：
 

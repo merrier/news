@@ -57,8 +57,17 @@ h1, .tabs, .status, .search, .panel-heading, .feed-head, .metrics, .item-meta, .
 
 h1 {
   gap: 9px;
-  font: bold 44px/1 Georgia, "Times New Roman", serif;
-  letter-spacing: -0.035em;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+}
+
+h1 small {
+  display: block;
+  font: bold 15px/1.15 Georgia, "Times New Roman", serif;
+  color: var(--accent);
+  letter-spacing: 0;
+  margin-top: 2px;
 }
 
 .tabs { gap: clamp(16px, 2.4vw, 32px); }
@@ -232,7 +241,8 @@ h1 {
 
 @media (max-width: 880px) {
   .topbar { grid-template-columns: 1fr auto; gap: 12px; padding-top: 16px; }
-  h1 { font-size: 34px; gap: 6px; }
+  h1 { font-size: 21px; gap: 6px; }
+  h1 small { font-size: 12px; }
   h1 img { width: 34px; height: 34px; }
   .status { grid-column: 2; grid-row: 1; }
   .tabs, .search { grid-column: 1 / -1; width: 100%; }
@@ -264,7 +274,6 @@ h1 {
   .shell { width: calc(100% - 28px); }
   .source-list { grid-template-columns: 1fr; }
   .status { font-size: 12px; gap: 4px; }
-  h1 { font-size: clamp(27px, 8.5vw, 34px); }
   .feed { margin-inline: -14px; border-inline: 0; border-radius: 0; }
   .item-info { margin-left: 0; }
   .metrics { font-size: 12px; }
